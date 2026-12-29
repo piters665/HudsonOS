@@ -1,100 +1,117 @@
 # HudsonOS
 
-Prosty system operacyjny dla architektury **x86_64** napisany w **C++20** i **asemblerze (NASM)**, wyposażony we **własny bootloader** (bez GRUB-a, Limine ani innych gotowych bootloaderów).
+**HudsonOS** to autorski projekt systemu operacyjnego tworzony od podstaw z myślą o architekturze x86_64. Projekt zakłada stworzenie własnego środowiska systemowego, począwszy od procesu uruchamiania komputera, przez bootloader, aż po jądro systemu.
 
-System buduje się do jednego bootowalnego obrazu płyty **ISO 9660 + El Torito (`build/hudson.iso`)**, który można podpiąć jako zwykły **CD-ROM / ISO** w virt-managerze, QEMU, VirtualBoxie itp. Działa zarówno w trybie **Legacy BIOS**, jak i **UEFI**, przechodzi do **64-bitowego trybu Long Mode** i wyświetla napis **`Hello World!`**:
+System został napisany w **C++20 oraz asemblerze NASM** i wykorzystuje własne rozwiązania odpowiedzialne za uruchamianie, komunikację ze sprzętem oraz wyświetlanie informacji na ekranie.
 
-- **BIOS**: tryb tekstowy VGA (`0xB8000`) oraz port szeregowy `COM1` (`0x3F8`).
-- **UEFI**: liniowy framebuffer **GOP** z wbudowaną czcionką bitmapową `8x8` oraz port szeregowy `COM1` (`0x3F8`).
+## O projekcie
 
-## Struktura projektu
+HudsonOS powstaje jako niezależny projekt systemu operacyjnego, bez korzystania z gotowych bootloaderów takich jak GRUB czy Limine.
 
-```text
-HudsonOS/
-├── boot/
-│   ├── bios/
-│   │   └── cdboot.asm      # Własny bootloader BIOS El Torito (16->32->64 bit)
-│   └── uefi/
-│       └── bootx64.asm     # Własny bootloader UEFI (PE32+ BOOTX64.EFI w NASM)
-├── kernel/
-│   ├── boot_info.hpp       # Kontrakt ABI między bootloaderem a jądrem
-│   ├── entry.asm           # Punkt wejścia _start (0x100000), zerowanie .bss, stos
-│   ├── font8x16.hpp        # Wbudowana czcionka bitmapowa ASCII dla trybu UEFI GOP
-│   ├── framebuffer.cpp/hpp # Sterownik liniowego framebuffera (UEFI GOP)
-│   ├── io.hpp              # Funkcje portów I/O (inb / outb)
-│   ├── kernel.cpp          # kernel_main — wypisuje Hello World!
-│   ├── linker.ld           # Skrypt linkera (ładowanie pod 0x100000)
-│   ├── serial.cpp/hpp      # Sterownik portu szeregowego COM1 (0x3F8)
-│   └── vga.cpp/hpp         # Sterownik trybu tekstowego VGA (BIOS)
-├── tools/
-│   └── mkiso.py            # Generator dual-boot ISO 9660 + El Torito (czysty Python)
-├── Makefile                # Budowanie i uruchamianie w QEMU
-├── README.md               # Ten plik
-└── AGENTS.md               # Dokumentacja techniczna dla przyszłych agentów AI
-```
+Jednym z głównych założeń jest stworzenie własnego mechanizmu rozruchowego obsługującego zarówno klasyczny BIOS, jak i nowoczesne UEFI.
 
-## Wymagania
+Aktualna wersja projektu potrafi uruchomić własne jądro w 64-bitowym trybie Long Mode i wyświetlić komunikat `Hello World!`.
 
-- `nasm`
-- `g++` (z obsługą C++20 i `-ffreestanding`)
-- `ld` i `objcopy` (GNU Binutils)
-- `python3` (tylko biblioteka standardowa — nie są potrzebne `xorriso`, `genisoimage`, `mkisofs` ani `mtools`)
-- `make`
-- `qemu-system-x86_64`
-- Do uruchamiania w UEFI: firmware **OVMF** (`OVMF_CODE.fd` i `OVMF_VARS.fd`)
+## Najważniejsze cechy
 
-## Budowanie
+- Architektura procesora: **x86_64**.
+- Języki programowania: **C++20 i NASM**.
+- Własny bootloader BIOS.
+- Własny bootloader UEFI.
+- Obsługa Legacy BIOS oraz UEFI.
+- Przejście do 64-bitowego trybu Long Mode.
+- Własne jądro systemu (Kernel).
+- Obsługa tekstowego trybu VGA.
+- Obsługa UEFI GOP Framebuffer.
+- Wbudowana czcionka bitmapowa.
+- Obsługa portu szeregowego COM1.
+- Własny generator obrazu ISO napisany w Pythonie.
+- Brak zależności od GRUB-a i innych gotowych bootloaderów.
+
+## Technologie
+
+| Technologia | Zastosowanie |
+|---|---|
+| C++20 | Jądro systemu i sterowniki |
+| NASM | Bootloadery i kod niskopoziomowy |
+| Python 3 | Generator obrazu ISO |
+| GNU Binutils | Linkowanie i narzędzia binarne |
+| Make | Automatyzacja budowania |
+| QEMU | Testowanie systemu |
+| OVMF | Testowanie uruchamiania UEFI |
+
+## Uruchamianie systemu
+
+HudsonOS jest budowany do jednego obrazu ISO obsługującego dwa sposoby uruchamiania:
+
+- Legacy BIOS – za pomocą własnego bootloadera BIOS.
+- UEFI – za pomocą własnego bootloadera EFI.
+
+Wynikowy obraz znajduje się w:
+
+`build/hudson.iso`
+
+Obraz można uruchomić między innymi w QEMU, virt-managerze oraz VirtualBoxie.
+
+### Budowanie
 
 ```bash
-cd HudsonOS
 make
 ```
 
-W wyniku powstaje dual-bootowy obraz płyty **`build/hudson.iso`** (~1,5 MiB) zawierający:
-- katalog rozruchowy **El Torito** z dwoma wpisami (BIOS + UEFI),
-- własny bootloader BIOS (`cdboot.bin`) z osadzonym jądrem `kernel.bin`,
-- partycję systemową EFI (FAT12, 1,44 MiB) z plikami `/EFI/BOOT/BOOTX64.EFI` oraz `/KERNEL.BIN`.
-
-Aby wyczyścić pliki tymczasowe:
-
-```bash
-make clean
-```
-
-## Uruchamianie
-
-### W virt-managerze (`vm2`)
-Wybierz plik **`/home/piotr/vscode/HudsonOS/build/hudson.iso`** jako zwykły obraz **ISO / CD-ROM** i uruchom maszynę.
-
-### W QEMU — Legacy BIOS
+### Uruchamianie przez BIOS
 
 ```bash
 make run-bios
 ```
 
-Lub ręcznie:
-
-```bash
-qemu-system-x86_64 -cdrom build/hudson.iso -serial stdio -no-reboot
-```
-
-### W QEMU — UEFI
+### Uruchamianie przez UEFI
 
 ```bash
 make run-uefi
 ```
 
-Lub ręcznie (podmień ścieżkę do OVMF, jeśli w Twoim systemie jest inna):
+### Czyszczenie plików tymczasowych
 
 ```bash
-cp /usr/share/OVMF/OVMF_VARS.fd build/OVMF_VARS.fd
-qemu-system-x86_64 \
-  -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd \
-  -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
-  -cdrom build/hudson.iso \
-  -serial stdio -no-reboot
+make clean
 ```
 
-## Dokumentacja techniczna
+## Aktualny stan projektu
 
-Szczegółowy opis architektury, mapy pamięci, układu ISO/El Torito, kontraktu `BootInfo` oraz wskazówki dla automatycznych testów i dalszego rozwoju znajdują się w pliku [AGENTS.md](AGENTS.md).
+HudsonOS znajduje się na wczesnym etapie rozwoju.
+
+Obecnie zaimplementowane zostały podstawowe elementy niezbędne do uruchomienia systemu:
+
+- własny mechanizm rozruchowy BIOS;
+- własny mechanizm rozruchowy UEFI;
+- przejście do trybu 64-bitowego;
+- załadowanie jądra systemu;
+- podstawowa obsługa wyświetlania obrazu;
+- komunikacja przez port szeregowy COM1;
+- generowanie obrazu ISO obsługującego BIOS i UEFI.
+
+Aktualnym celem jest dalszy rozwój jądra i stopniowe rozbudowywanie funkcjonalności systemu operacyjnego.
+
+## Autorstwo i wykorzystanie AI
+
+HudsonOS jest projektem autorskim, którego koncepcja, kierunek rozwoju oraz proces tworzenia są prowadzone przez człowieka.
+
+**Cały dotychczasowy kod źródłowy systemu został wygenerowany przez sztuczną inteligencję (AI) na podstawie promptów, poleceń i założeń przygotowanych przeze mnie.**
+
+Moja rola obejmuje:
+- stworzenie koncepcji systemu;
+- określenie jego architektury i założeń;
+- przygotowywanie promptów i poleceń dla AI;
+- kierowanie procesem tworzenia;
+- rozwijanie projektu i określanie kolejnych celów.
+
+Projekt jest przykładem wykorzystania AI do tworzenia oprogramowania niskopoziomowego, w tym własnego systemu operacyjnego.
+
+## Dokumentacja
+
+Szczegółowe informacje techniczne dotyczące architektury, bootloaderów, mapy pamięci, jądra oraz procesu uruchamiania znajdują się w pliku [AGENTS.md](AGENTS.md).
+
+---
+
+**HudsonOS – własny system operacyjny tworzony od podstaw przy wykorzystaniu sztucznej inteligencji.**
