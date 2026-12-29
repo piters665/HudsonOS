@@ -47,6 +47,29 @@ bool is_available() {
     return g_base != nullptr && g_info.width > 0 && g_info.height > 0 && g_info.bpp == 32;
 }
 
+uint32_t width() { return g_info.width; }
+uint32_t height() { return g_info.height; }
+
+void fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint8_t r, uint8_t g, uint8_t b) {
+    if (!is_available()) {
+        return;
+    }
+    const uint32_t color = pack_color(r, g, b);
+    for (uint32_t py = y; py < y + h && py < g_info.height; ++py) {
+        auto* row = reinterpret_cast<volatile uint32_t*>(g_base + py * g_info.pitch);
+        for (uint32_t px = x; px < x + w && px < g_info.width; ++px) {
+            row[px] = color;
+        }
+    }
+}
+
+void draw_char_cell(uint32_t x, uint32_t y, char c, uint8_t r, uint8_t g, uint8_t b, uint32_t scale) {
+    if (!is_available()) {
+        return;
+    }
+    draw_char(x, y, c, pack_color(r, g, b), scale);
+}
+
 void clear(uint8_t r, uint8_t g, uint8_t b) {
     if (!is_available()) {
         return;

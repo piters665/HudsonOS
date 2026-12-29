@@ -31,5 +31,7 @@ void init(uint64_t base_addr);
 void clear(Color fg = Color::LightGray, Color bg = Color::Black);
 void write_at(uint32_t col, uint32_t row, const char* str, Color fg, Color bg = Color::Black);
 void write(const char* str, Color fg = Color::LightGray, Color bg = Color::Black);
+void put_char(char c, Color fg = Color::White, Color bg = Color::Blue);
+void set_cursor(uint32_t col, uint32_t row);
 
 } // namespace hudson::vga

@@ -35,6 +35,17 @@ void handle_ipc(const Message& req, Message& rep) {
             break;
         }
 
+        case OP_PUT_CHAR: {
+            const char ch = static_cast<char>(req.args[0] & 0xFFu);
+            if (ch == '\b') {
+                serial::write("\b \b");
+            } else {
+                serial::write_char(ch);
+            }
+            rep.tag = OP_OK;
+            break;
+        }
+
         default:
             rep.tag = OP_ERR;
             break;

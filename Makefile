@@ -25,6 +25,10 @@ KERNEL_CPP := kernel/kernel.cpp \
               kernel/core/boot_detect.cpp \
               kernel/core/ipc.cpp \
               kernel/core/microkernel.cpp \
+              kernel/keyboard.cpp \
+              kernel/pci.cpp \
+              kernel/usb_ehci.cpp \
+              kernel/vfs.cpp \
               kernel/serial.cpp \
               kernel/vga.cpp \
               kernel/framebuffer.cpp
@@ -32,6 +36,10 @@ KERNEL_CPP := kernel/kernel.cpp \
 SERVICE_CPP := services/serial_server.cpp \
                services/vga_server.cpp \
                services/gop_server.cpp \
+               services/keyboard_server.cpp \
+               services/hrc.cpp \
+               services/editor.cpp \
+               services/shell.cpp \
                services/init_service.cpp
 
 KERNEL_OBJS := $(BUILD_DIR)/entry.o \

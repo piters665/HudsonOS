@@ -3,6 +3,7 @@
 #include "ipc.hpp"
 #include "../../services/gop_server.hpp"
 #include "../../services/init_service.hpp"
+#include "../../services/keyboard_server.hpp"
 #include "../../services/serial_server.hpp"
 #include "../../services/vga_server.hpp"
 
@@ -44,6 +45,9 @@ void bench_echo_handler(const Message& req, Message& rep) {
     }
 
     (void)ipc::register_endpoint(EP_BENCH, TASK_BENCH, &bench_echo_handler, "bench_srv");
+
+    services::keyboard_srv::init();
+    (void)ipc::register_endpoint(EP_KEYBOARD, TASK_KEYBOARD, &services::keyboard_srv::handle_ipc, "keyboard_srv");
 
     // 4. Measure fast-path IPC round-trip latency (RDTSC)
     const ipc::BenchmarkResult bench = ipc::benchmark(EP_BENCH, 10000);

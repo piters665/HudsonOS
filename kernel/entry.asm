@@ -23,6 +23,16 @@ _start:
     ; Preserve BootInfo* across BSS clearing
     mov r12, rdi
 
+    ; Enable SSE / XMM (required because GCC -O2 emits SSE instructions;
+    ; UEFI enables this by default, BIOS cdboot does not)
+    mov rax, cr0
+    and ax, 0xFFFB      ; clear CR0.EM (bit 2)
+    or  ax, 0x0002      ; set CR0.MP (bit 1)
+    mov cr0, rax
+    mov rax, cr4
+    or  rax, (1 << 9) | (1 << 10) ; CR4.OSFXSR | CR4.OSXMMEXCPT
+    mov cr4, rax
+
     ; Zero .bss section
     lea rdi, [rel __bss_start]
     lea rcx, [rel __bss_end]

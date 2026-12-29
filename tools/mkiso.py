@@ -338,6 +338,7 @@ def main() -> None:
     iso += esp                                  # sectors uefi_lba..
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.unlink(missing_ok=True)
     args.output.write_bytes(iso)
     print(
         f"Built {args.output} ({len(iso) // 1024} KiB, {total_iso_sectors} ISO sectors): "

@@ -12,20 +12,22 @@ static constexpr EndpointId INVALID_ENDPOINT = 0;
 
 // Well-known microkernel IPC endpoints
 enum WellKnownEndpoint : EndpointId {
-    EP_NONE    = 0,
-    EP_SERIAL  = 1,
-    EP_DISPLAY = 2,
-    EP_BENCH   = 3,
-    EP_MAX     = 16,
+    EP_NONE     = 0,
+    EP_SERIAL   = 1,
+    EP_DISPLAY  = 2,
+    EP_BENCH    = 3,
+    EP_KEYBOARD = 4,
+    EP_MAX      = 16,
 };
 
 // Well-known microkernel service task IDs
 enum WellKnownTask : TaskId {
-    TASK_KERNEL  = 1,
-    TASK_SERIAL  = 2,
-    TASK_DISPLAY = 3,
-    TASK_BENCH   = 4,
-    TASK_INIT    = 5,
+    TASK_KERNEL   = 1,
+    TASK_SERIAL   = 2,
+    TASK_DISPLAY  = 3,
+    TASK_BENCH    = 4,
+    TASK_INIT     = 5,
+    TASK_KEYBOARD = 6,
 };
 
 // IPC operation tags
@@ -34,8 +36,12 @@ enum IpcOp : uint32_t {
     OP_PONG        = 0x0002,
     OP_INIT        = 0x0010,
     OP_CLEAR       = 0x0011,
-    OP_WRITE_STR   = 0x0012, // inline short string (up to 40 bytes) in payload
+    OP_WRITE_STR   = 0x0012, // inline short string (up to 47 bytes) in payload
     OP_WRITE_PTR   = 0x0013, // pointer in args[0], length in args[1]
+    OP_PUT_CHAR    = 0x0014, // single char in args[0], optional style in args[1]
+    OP_POLL_CHAR   = 0x0020, // request next typed character
+    OP_CHAR        = 0x0021, // reply with character in args[0]
+    OP_NO_CHAR     = 0x0022, // reply when no key is available
     OP_OK          = 0x0100,
     OP_ERR         = 0x01FF,
 };
