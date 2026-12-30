@@ -296,7 +296,7 @@ void execute_line(char* line, const boot::DetectedFirmware& fw, const ipc::Bench
             target = sp;
         }
         if (eq_str(sub, "--version") || eq_str(sub, "-V")) {
-            out_str("MicroPython (HudsonOS x86_64 built-in)\n", 3);
+            out_str("MicroPython (official core) on HudsonOS alpha 0.2.0.1 x86_64\n", 3);
         } else if (eq_str(sub, "run")) {
             if (target[0] == '\0') {
                 out_str("python: usage: python run <file.py>\n", 2);
@@ -345,6 +345,7 @@ void execute_line(char* line, const boot::DetectedFirmware& fw, const ipc::Bench
 } // namespace
 
 [[noreturn]] void run(const boot::DetectedFirmware& fw, const ipc::BenchmarkResult& bench) {
+    micropython::set_context(fw, bench);
     out_str("\nType 'help' for commands.\n", 4);
     print_prompt();
 

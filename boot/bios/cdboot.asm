@@ -23,7 +23,7 @@ ORG 0x7C00
 %endif
 
 KERNEL_LOAD_ADDR    equ 0x00100000  ; 1 MiB final load address
-PAGE_TABLE_BASE     equ 0x00020000  ; 24 KiB: PML4, PDPT, PD0..PD3
+PAGE_TABLE_BASE     equ 0x00080000  ; 24 KiB: PML4, PDPT, PD0..PD3 (leaves 0x7C00..0x7FFFF free for kernel)
 STACK_TOP_32        equ 0x00090000
 STACK_TOP_64        equ 0x00090000
 

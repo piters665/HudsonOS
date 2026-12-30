@@ -48,12 +48,18 @@ KERNEL_OBJS := $(BUILD_DIR)/entry.o \
                $(patsubst kernel/%.cpp,$(BUILD_DIR)/k_%.o,$(KERNEL_CPP)) \
                $(patsubst services/%.cpp,$(BUILD_DIR)/s_%.o,$(SERVICE_CPP))
 
-.PHONY: all clean run run-bios run-uefi
+LIBMPY    := $(BUILD_DIR)/mpy/libmpy.a
+
+.PHONY: all clean run run-bios run-uefi mpy
 
 all: $(ISO)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
+
+# --- Real Upstream MicroPython Core ---
+$(LIBMPY):
+	$(MAKE) -C mpy_port -j4
 
 # --- Kernel Core & Drivers ---
 $(BUILD_DIR)/entry.o: kernel/entry.asm | $(BUILD_DIR)
@@ -68,8 +74,8 @@ $(BUILD_DIR)/s_%.o: services/%.cpp | $(BUILD_DIR)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/kernel.elf: $(KERNEL_OBJS) kernel/linker.ld
-	$(LD) -T kernel/linker.ld -nostdlib -z max-page-size=0x1000 -o $@ $(KERNEL_OBJS)
+$(BUILD_DIR)/kernel.elf: $(KERNEL_OBJS) $(LIBMPY) kernel/linker.ld
+	$(LD) -T kernel/linker.ld -nostdlib --gc-sections -z max-page-size=0x1000 -o $@ $(KERNEL_OBJS) $(LIBMPY)
 
 $(BUILD_DIR)/kernel.bin: $(BUILD_DIR)/kernel.elf
 	$(OBJCOPY) -O binary $< $@

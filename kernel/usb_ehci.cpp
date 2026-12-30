@@ -62,9 +62,24 @@ EhciStatus g_status{};
 volatile uint8_t* g_cap = nullptr;
 volatile uint8_t* g_op  = nullptr;
 
-uint8_t g_prev_keys[6]{};
-bool    g_caps_lock = false;
-uint8_t g_intr_toggle = 0;
+uint8_t  g_prev_keys[6]{};
+bool     g_caps_lock   = false;
+uint8_t  g_intr_toggle = 0;
+
+// Software typematic repeat state (USB HID boot keyboards don't repeat in HW)
+uint8_t  g_repeat_usage = 0;
+uint8_t  g_repeat_mods  = 0;
+uint64_t g_repeat_next  = 0;
+bool     g_repeat_fast  = false;
+
+constexpr uint64_t REPEAT_DELAY_CYCLES    = 800000000ULL; // ~400 ms @ 2 GHz
+constexpr uint64_t REPEAT_INTERVAL_CYCLES =  70000000ULL; // ~35 ms @ 2 GHz
+
+inline uint64_t read_tsc() {
+    uint32_t lo, hi;
+    asm volatile("rdtsc" : "=a"(lo), "=d"(hi));
+    return (static_cast<uint64_t>(hi) << 32) | lo;
+}
 
 inline uint32_t mmio_read32(volatile uint8_t* base, uint32_t off) {
     return *reinterpret_cast<volatile uint32_t*>(base + off);
@@ -438,15 +453,29 @@ bool poll_key(int& out_key) {
 
     const uint32_t tok = g_intr_qtd.token;
     if ((tok & 0x80u) != 0) {
-        return false; // Transfer still active
+        // No new USB report yet — emit software typematic repeat if a key is held
+        if (g_repeat_usage != 0 && read_tsc() >= g_repeat_next) {
+            const int rep_key = translate_hid_usage(g_repeat_usage, g_repeat_mods);
+            g_repeat_next = read_tsc() + REPEAT_INTERVAL_CYCLES;
+            g_repeat_fast = true;
+            if (rep_key != 0) {
+                out_key = rep_key;
+                return true;
+            }
+        }
+        return false;
     }
 
     int result = 0;
     if ((tok & 0x40u) == 0) { // No error/halt
         const uint8_t mods = g_intr_buf[0];
+        bool repeat_still_down = false;
+        uint8_t new_usage = 0;
+
         for (int i = 2; i < 8; ++i) {
             const uint8_t usage = g_intr_buf[i];
             if (usage == 0) continue;
+            if (usage == g_repeat_usage) repeat_still_down = true;
 
             bool already_down = false;
             for (int j = 0; j < 6; ++j) {
@@ -456,9 +485,23 @@ bool poll_key(int& out_key) {
                 }
             }
             if (!already_down && result == 0) {
-                result = translate_hid_usage(usage, mods);
+                new_usage = usage;
+                result    = translate_hid_usage(usage, mods);
             }
         }
+
+        if (new_usage != 0) {
+            g_repeat_usage = new_usage;
+            g_repeat_mods  = mods;
+            g_repeat_next  = read_tsc() + REPEAT_DELAY_CYCLES;
+            g_repeat_fast  = false;
+        } else if (!repeat_still_down) {
+            g_repeat_usage = 0;
+            g_repeat_fast  = false;
+        } else {
+            g_repeat_mods = mods;
+        }
+
         for (int j = 0; j < 6; ++j) {
             g_prev_keys[j] = g_intr_buf[2 + j];
         }
@@ -470,6 +513,16 @@ bool poll_key(int& out_key) {
     if (result != 0) {
         out_key = result;
         return true;
+    }
+
+    if (g_repeat_usage != 0 && read_tsc() >= g_repeat_next) {
+        const int rep_key = translate_hid_usage(g_repeat_usage, g_repeat_mods);
+        g_repeat_next = read_tsc() + REPEAT_INTERVAL_CYCLES;
+        g_repeat_fast = true;
+        if (rep_key != 0) {
+            out_key = rep_key;
+            return true;
+        }
     }
     return false;
 }

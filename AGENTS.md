@@ -46,7 +46,15 @@ This document describes the complete architecture, microkernel IPC contracts, US
 
 - Startup `Hello World!` banner is removed; boot shows only `hrc` `[OK]` lines followed by `/usr > `.
 - Commands (Linux-style + HudsonOS diagnostics): `help`, `clear`, `ls`, `cd`, `pwd`, `mkdir`, `touch`, `rm`, `cat`, `nano`, `python run <file>`, `ps`, `hrc`, `fwinfo`, `kbinfo`, `ipcinfo`, `uname`, `reboot`, `halt`.
-- `services/micropython.*` implements a freestanding, zero-heap-allocation Python runtime (`print`, `input`, `len`, `str`, `int`, `range`, `if/elif/else`, `while`, `for`, `def/return`, lists, strings, 64-bit ints) integrated with VFS and IPC (`EP_DISPLAY`, `EP_SERIAL`, `EP_KEYBOARD`).
+- **Real Upstream MicroPython** (`third_party/micropython/` + `mpy_port/` → `build/mpy/libmpy.a`):
+  - Uses official MicroPython C core (`py/`), native x86_64 NLR (`MICROPY_NLR_X64=1` for `try`/`except`/`finally` with no libc `setjmp`), IEEE-754 double `float` (`mpy_port/libc_stubs.c`), `mpz` bigints, GC (512 KiB static heap), and `--gc-sections` linking (`kernel.bin` ~180 KiB).
+  - Exposes built-in `os` and `hudson` modules (`mpy_port/modhudson.c`, registered via `SRC_QSTR += modhudson.c` in `mpy_port/Makefile` + `mpy_port/qstrdefsport.h`), bridged to C++ IPC/VFS in `services/micropython.cpp`.
+  - `PAGE_TABLE_BASE` is placed at `0x80000` in both `boot/bios/cdboot.asm` and `boot/uefi/bootx64.asm` so `0x7C00..0x7FFFF` (~481 KiB) stays free for `cdboot.bin`.
+- **Editor `nano`** (`services/editor.cpp`):
+  - Flicker-free in-place rendering (no `vga::clear`/`fb::clear` on redraw; redraws only when `dirty == true`).
+  - Supports vertical & horizontal scrolling (`MAX_LINES=128`, `MAX_COLS=256`).
+- **USB 2.0 EHCI Keyboard Repeat** (`kernel/usb_ehci.cpp`):
+  - Implements software typematic repeat (`RDTSC`-based initial delay ~400 ms, repeat interval ~35 ms) so holding keys works on USB HID keyboards as well as PS/2.
 - `kernel/core/mem.cpp` provides freestanding `memcpy`, `memset`, `memmove`, `memcmp`.
 - `nano <file>` renders a full-screen editor on both BIOS VGA (80×25) and UEFI GOP framebuffer, supporting Arrow keys, `Enter`, `Backspace`, `^S` (`0x13` save to VFS), and `^X` (`0x18` exit).
 - `kernel/vga.cpp` tracks `g_fg`/`g_bg` (preserving `Color::Blue` on scroll) and updates the hardware VGA cursor (`0x3D4`/`0x3D5` regs `0x0E`/`0x0F`).

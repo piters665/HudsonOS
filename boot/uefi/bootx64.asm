@@ -16,8 +16,8 @@ BITS 64
 DEFAULT REL
 
 %define KERNEL_LOAD_ADDR    0x00100000
-%define KERNEL_MAX_SIZE     0x00080000  ; 512 KiB buffer
-%define PAGE_TABLE_BASE     0x00020000  ; 24 KiB: PML4, PDPT, PD0..PD3 (reserved after ExitBootServices)
+%define KERNEL_MAX_SIZE     0x00100000  ; 1 MiB buffer
+%define PAGE_TABLE_BASE     0x00080000  ; 24 KiB: PML4, PDPT, PD0..PD3
 %define STACK_TOP_64        0x00090000
 
 %define BOOT_INFO_MAGIC     0x48554453  ; 'HUDS'
