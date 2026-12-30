@@ -7,6 +7,7 @@
 #include "../kernel/vga.hpp"
 #include "editor.hpp"
 #include "hrc.hpp"
+#include "micropython.hpp"
 #include "vga_server.hpp"
 
 namespace hudson::services::shell {
@@ -97,6 +98,7 @@ void cmd_help() {
     out_str("  rm <name>   - remove file or empty directory\n");
     out_str("  cat <file>  - print file contents\n");
     out_str("  nano <file> - text editor (^S save, ^X exit)\n");
+    out_str("  python run <f> - run Python script (MicroPython)\n");
     out_str("  ps          - list hrc services & PIDs\n");
     out_str("  hrc         - re-verify /core/hrc.conf\n");
     out_str("  fwinfo      - firmware info (BIOS vs UEFI)\n");
@@ -282,6 +284,42 @@ void execute_line(char* line, const boot::DetectedFirmware& fw, const ipc::Bench
                 clear_screen(fw);
             }
         }
+    } else if (eq_str(cmd, "python")) {
+        // Supports: "python run <file>" or "python <file>" or "python --version"
+        char* sub = arg;
+        char* target = sub;
+        char* sp = sub;
+        while (*sp != '\0' && *sp != ' ' && *sp != '\t') ++sp;
+        if (*sp != '\0') {
+            *sp++ = '\0';
+            while (*sp == ' ' || *sp == '\t') ++sp;
+            target = sp;
+        }
+        if (eq_str(sub, "--version") || eq_str(sub, "-V")) {
+            out_str("MicroPython (HudsonOS x86_64 built-in)\n", 3);
+        } else if (eq_str(sub, "run")) {
+            if (target[0] == '\0') {
+                out_str("python: usage: python run <file.py>\n", 2);
+            } else {
+                const uint32_t id = vfs::resolve(target, vfs::get_cwd());
+                const vfs::Node* n = vfs::get_node(id);
+                if (n == nullptr || n->type != vfs::NodeType::File) {
+                    out_str("python: file not found\n", 2);
+                } else {
+                    (void)micropython::run_source(n->data, n->size);
+                }
+            }
+        } else if (sub[0] != '\0' && target == sub) {
+            const uint32_t id = vfs::resolve(sub, vfs::get_cwd());
+            const vfs::Node* n = vfs::get_node(id);
+            if (n == nullptr || n->type != vfs::NodeType::File) {
+                out_str("python: file not found\n", 2);
+            } else {
+                (void)micropython::run_source(n->data, n->size);
+            }
+        } else {
+            out_str("python: usage: python run <file.py>\n", 2);
+        }
     } else if (eq_str(cmd, "ps")) {
         cmd_psv();
     } else if (eq_str(cmd, "hrc")) {
@@ -289,7 +327,7 @@ void execute_line(char* line, const boot::DetectedFirmware& fw, const ipc::Bench
             for (;;) asm volatile("cli; hlt");
         }
     } else if (eq_str(cmd, "uname")) {
-        out_str("HudsonOS 0.2 x86_64 Microkernel (BIOS/UEFI + USB 2.0 EHCI + hrc)\n", 3);
+        out_str("HudsonOS alpha 0.2.0.1 x86_64 Microkernel (BIOS/UEFI + USB 2.0 EHCI + hrc)\n", 3);
     } else if (eq_str(cmd, "reboot")) {
         out_str("Rebooting...\n");
         io::outb(0x64, 0xFE);

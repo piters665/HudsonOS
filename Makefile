@@ -24,6 +24,7 @@ CXXFLAGS := -std=c++20 -ffreestanding -fno-exceptions -fno-rtti \
 KERNEL_CPP := kernel/kernel.cpp \
               kernel/core/boot_detect.cpp \
               kernel/core/ipc.cpp \
+              kernel/core/mem.cpp \
               kernel/core/microkernel.cpp \
               kernel/keyboard.cpp \
               kernel/pci.cpp \
@@ -39,6 +40,7 @@ SERVICE_CPP := services/serial_server.cpp \
                services/keyboard_server.cpp \
                services/hrc.cpp \
                services/editor.cpp \
+               services/micropython.cpp \
                services/shell.cpp \
                services/init_service.cpp
 

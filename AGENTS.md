@@ -45,7 +45,9 @@ This document describes the complete architecture, microkernel IPC contracts, US
 ## Shell (`services/shell.*`) & Editor (`services/editor.*`)
 
 - Startup `Hello World!` banner is removed; boot shows only `hrc` `[OK]` lines followed by `/usr > `.
-- Commands (Linux-style + HudsonOS diagnostics): `help`, `clear`, `ls`, `cd`, `pwd`, `mkdir`, `touch`, `rm`, `cat`, `nano`, `ps`, `hrc`, `fwinfo`, `kbinfo`, `ipcinfo`, `uname`, `reboot`, `halt`.
+- Commands (Linux-style + HudsonOS diagnostics): `help`, `clear`, `ls`, `cd`, `pwd`, `mkdir`, `touch`, `rm`, `cat`, `nano`, `python run <file>`, `ps`, `hrc`, `fwinfo`, `kbinfo`, `ipcinfo`, `uname`, `reboot`, `halt`.
+- `services/micropython.*` implements a freestanding, zero-heap-allocation Python runtime (`print`, `input`, `len`, `str`, `int`, `range`, `if/elif/else`, `while`, `for`, `def/return`, lists, strings, 64-bit ints) integrated with VFS and IPC (`EP_DISPLAY`, `EP_SERIAL`, `EP_KEYBOARD`).
+- `kernel/core/mem.cpp` provides freestanding `memcpy`, `memset`, `memmove`, `memcmp`.
 - `nano <file>` renders a full-screen editor on both BIOS VGA (80×25) and UEFI GOP framebuffer, supporting Arrow keys, `Enter`, `Backspace`, `^S` (`0x13` save to VFS), and `^X` (`0x18` exit).
 - `kernel/vga.cpp` tracks `g_fg`/`g_bg` (preserving `Color::Blue` on scroll) and updates the hardware VGA cursor (`0x3D4`/`0x3D5` regs `0x0E`/`0x0F`).
 
