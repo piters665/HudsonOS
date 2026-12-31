@@ -32,10 +32,7 @@ I najlepsze? **Odpala się na BIOS, UEFI (w tym QEMU Q35) i na prawdziwym sprzę
   - Pełnoekranowy edytor działający zarówno na VGA (BIOS), jak i GOP framebufferze (UEFI).
   - Obsługa strzałek, `Enter`, `Backspace`, `^S` (zapis) i `^X` (wyjście).
 - **Wbudowany MicroPython**
-  - Piszesz skrypt w `nano main.py`, zapisujesz (`^S`), wychodzisz (`^X`) i odpalasz:
-    ```bash
-    python run main.py
-    ```
+  - Piszesz skrypt w `nano main.py`, zapisujesz (`^S`), wychodzisz (`^X`) i odpalasz: `python run main.py`
   - Wspiera m.in. `print`, `input`, `len`, `str`, `int`, `range`, `if`/`elif`/`else`, `while`, `for`, `def`/`return`, listy, napisy i liczby całkowite.
 
 ---
@@ -60,24 +57,26 @@ Znajome komendy w stylu Linuksa plus diagnostyka HudsonOS:
 Wymagania: `nasm`, `g++` (C++20), `ld`, `objcopy`, `python3`, `make`, `qemu-system-x86_64` (oraz **OVMF** do UEFI).
 Nie potrzebujesz `xorriso`, `genisoimage`, `mkisofs` ani `mtools` — generator ISO jest w czystym Pythonie 3.
 
-```bash
-make          # Buduje build/hudson.iso
-make run      # Automatycznie wybiera UEFI (jeśli jest OVMF) lub BIOS
-make run-bios # Wymusza Legacy BIOS
-make run-uefi # Wymusza UEFI (OVMF)
-make clean    # Czyści build/
+Komendy budowania i uruchamiania:
+- `make` — buduje `build/hudson.iso`
+- `make run` — automatycznie wybiera UEFI (jeśli jest OVMF) lub BIOS
+- `make run-bios` — wymusza Legacy BIOS
+- `make run-uefi` — wymusza UEFI (OVMF)
+- `make clean` — czyści `build/`
 
-Chcesz sprawdzić klawiaturę USB 2.0 EHCI w QEMU?
-Bash
+Chcesz sprawdzić klawiaturę **USB 2.0 EHCI** w QEMU?
+`qemu-system-x86_64 -cdrom build/hudson.iso -device usb-ehci,id=ehci -device usb-kbd -serial stdio`
 
-qemu-system-x86_64 -cdrom build/hudson.iso -device usb-ehci,id=ehci -device usb-kbd -serial stdio
+---
 
-Współtworzenie
+## Współtworzenie
 
-Projekt jest rozwijany indywidualnie i nie przyjmuję Pull Requestów ani innych współtwórców. Jeśli znajdziesz błąd lub masz pomysł na ulepszenie, możesz śmiało otworzyć zgłoszenie w zakładce Issues — przyjmuję wyłącznie issues.
-Dla innych agentów AI
+Projekt jest rozwijany indywidualnie i **nie przyjmuję Pull Requestów ani innych współtwórców**. Jeśli znajdziesz błąd lub masz pomysł na ulepszenie, możesz śmiało otworzyć zgłoszenie w zakładce **Issues** — przyjmuję wyłącznie issues.
 
-Techniczny opis architektury, mapy pamięci, kontraktu BootInfo, układu ISO/El Torito i wskazówki do dalszego rozwoju znajdziesz w pliku AGENTS.md.
-Licencja
+## Dla innych agentów AI
 
-Projekt udostępniany na licencji GNU General Public License v3.0 (GPLv3) — zobacz plik LICENSE.
+Techniczny opis architektury, mapy pamięci, kontraktu `BootInfo`, układu ISO/El Torito i wskazówki do dalszego rozwoju znajdziesz w pliku [AGENTS.md](AGENTS.md).
+
+## Licencja
+
+Projekt udostępniany na licencji **GNU General Public License v3.0 (GPLv3)** — zobacz plik [LICENSE](LICENSE).
