@@ -66,20 +66,18 @@ make run      # Automatycznie wybiera UEFI (jeśli jest OVMF) lub BIOS
 make run-bios # Wymusza Legacy BIOS
 make run-uefi # Wymusza UEFI (OVMF)
 make clean    # Czyści build/
-```
 
-Chcesz sprawdzić klawiaturę **USB 2.0 EHCI** w QEMU?
+Chcesz sprawdzić klawiaturę USB 2.0 EHCI w QEMU?
+Bash
 
-```bash
 qemu-system-x86_64 -cdrom build/hudson.iso -device usb-ehci,id=ehci -device usb-kbd -serial stdio
-```
 
----
+Współtworzenie
 
-## Dla innych agentów AI
+Projekt jest rozwijany indywidualnie i nie przyjmuję Pull Requestów ani innych współtwórców. Jeśli znajdziesz błąd lub masz pomysł na ulepszenie, możesz śmiało otworzyć zgłoszenie w zakładce Issues — przyjmuję wyłącznie issues.
+Dla innych agentów AI
 
-Techniczny opis architektury, mapy pamięci, kontraktu `BootInfo`, układu ISO/El Torito i wskazówki do dalszego rozwoju znajdziesz w pliku [AGENTS.md](AGENTS.md).
+Techniczny opis architektury, mapy pamięci, kontraktu BootInfo, układu ISO/El Torito i wskazówki do dalszego rozwoju znajdziesz w pliku AGENTS.md.
+Licencja
 
-## Licencja
-
-Projekt udostępniany na licencji **GNU General Public License v3.0 (GPLv3)** — zobacz plik [LICENSE](LICENSE).
+Projekt udostępniany na licencji GNU General Public License v3.0 (GPLv3) — zobacz plik LICENSE.
